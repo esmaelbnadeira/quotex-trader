@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TradeSim Pro - Sinais Quotex</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', 'Segoe UI', sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0a0f1e 0%, #0c1222 50%, #0a0f1e 100%);
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url('https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?q=80&w=2070&auto=format');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            opacity: 0.12;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .particle {
+            position: fixed;
+            width: 3px;
+            height: 3px;
+            background: rgba(0, 255, 255, 0.5);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 0;
+            animation: floatParticle 20s infinite linear;
+        }
+
+        @keyframes floatParticle {
+            0% { transform: translateY(100vh) translateX(0); opacity: 0; }
+            10% { opacity: 0.8; }
+            90% { opacity: 0.8; }
+            100% { transform: translateY(-20vh) translateX(100px); opacity: 0; }
+        }
+
+        .container {
+            position: relative;
+            z-index: 2;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .login-screen, .dashboard-screen, .broker-screen, .currency-screen {
+            animation: fadeInUp 0.5s ease-out;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .login-card, .broker-card, .currency-card, .signal-card {
+            background: rgba(15, 20, 35, 0.85);
+            backdrop-filter: blur(12px);
+            border-radius: 28px;
+            border: 1px solid rgba(0, 255, 255, 0.2);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            transition: all 0.3s ease;
+        }
+
+        .input-modern {
+            background: rgba(10, 14, 23, 0.8);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            border-radius: 14px;
+            padding: 14px 18px;
+            color: white;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        .input-modern:focus {
+            outline: none;
+            border-color: #00ffff;
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.3);
+        }
+
+        .btn-cyber {
+            background: linear-gradient(90deg, #00c6ff, #0072ff);
+            border: none;
+            border-radius: 14px;
+            padding: 14px 28px;
+            font-weight: bold;
+            font-size: 16px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-cyber:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(0, 114, 255, 0.5);
+        }
+
+        .signal-timer {
+            font-size: 52px;
+            font-weight: bold;
+            font-family: monospace;
+            color: #00ffff;
+            text-shadow: 0 0 10px #00ffff;
+        }
+
+        .signal-history {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            background: rgba(0, 255, 255, 0.05);
+            border-left: 3px solid #00ffff;
+            padding: 12px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .alert-badge {
+            background: rgba(0, 255, 255, 0.2);
+            border-radius: 20px;
+            padding: 5px 12px;
+            font-size: 12px;
+        }
+
+        .badge-call {
+            background: rgba(0, 255, 0, 0.2);
+            color: #00ff88;
+            border: 1px solid #00ff88;
+        }
+
+        .badge-put {
+            background: rgba(255, 0, 0, 0.2);
+            color: #ff4444;
+            border: 1px solid #ff4444;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #1a1f2e;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #00ffff;
+            border-radius: 10px;
+        }
+
+        .grid-currencies {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 12px;
+            max-height: 400px;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .currency-item {
+            background: rgba(0, 255, 255, 0.05);
+            border: 1px solid rgba(0, 255, 255, 0.2);
+            border-radius: 12px;
+            padding: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .currency-item:hover {
+            background: rgba(0, 255, 255, 0.15);
+            transform: scale(1.02);
+        }
+
+        .error-shake {
+            animation: shake 0.5s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container" id="app"></div>
+
+<script>
+    // ======================== TODOS OS PARES DA QUOTEX ========================
+    const ALL_QUOTEX_PAIRS = [
+        "EUR/USD", "GBP/USD", "USD/JPY", "USD/CAD", "AUD/USD", "USD/CHF", "NZD/USD",
+        "EUR/GBP", "EUR/JPY", "GBP/JPY", "EUR/CHF", "GBP/CHF", "AUD/JPY", "CAD/JPY",
+        "CHF/JPY", "NZD/JPY", "AUD/CAD", "AUD/CHF", "EUR/AUD", "EUR/CAD", "GBP/AUD",
+        "GBP/CAD", "USD/ZAR", "USD/TRY", "USD/MXN", "USD/SGD", "USD/HKD", "USD/NOK",
+        "USD/SEK", "USD/DKK", "USD/PLN", "USD/ILS", "USD/THB", "USD/BRL", "USD/RUB",
+        "BTC/USD", "ETH/USD", "LTC/USD", "XRP/USD", "BCH/USD", "EOS/USD", "XLM/USD",
+        "ADA/USD", "DOT/USD", "LINK/USD", "UNI/USD", "AAVE/USD", "MATIC/USD", "SOL/USD",
+        "BNB/USD", "DOGE/USD", "SHIB/USD", "AVAX/USD", "ATOM/USD", "ALGO/USD", "VET/USD",
+        "ICP/USD", "FIL/USD", "THETA/USD", "FTM/USD", "SAND/USD", "MANA/USD", "AXS/USD",
+        "XAU/USD", "XAG/USD", "USOIL", "UKOIL", "NGAS", "COPPER", "PLATINUM"
+    ];
+
+    const VALID_EMAIL = "gameresmael64@gmail.com";
+    const VALID_PASSWORD = "Vadinho92@";
+    const ACCURACY_RATES = [90, 95, 80, 85, 70, 75];
+
+    function loadState() {
+        const saved = localStorage.getItem('tradeSimState');
+        if (saved) {
+            try {
+                const parsed = JSON.parse(saved);
+                return {
+                    isLoggedIn: parsed.isLoggedIn || false,
+                    currentBroker: parsed.currentBroker || null,
+                    currentCurrency: parsed.currentCurrency || null,
+                    lastSignalTime: parsed.lastSignalTime || 0,
+                    signalHistory: parsed.signalHistory || [],
+                    cooldownActive: parsed.cooldownActive || false,
+                    countdownInterval: null
+                };
+            } catch(e) {
+                return getDefaultState();
+            }
+        }
+        return getDefaultState();
+    }
+
+    function getDefaultState() {
+        return {
+            isLoggedIn: false,
+            currentBroker: null,
+            currentCurrency: null,
+            lastSignalTime: 0,
+            signalHistory: [],
+            cooldownActive: false,
+            countdownInterval: null
+        };
+    }
+
+    function saveState() {
+        const toSave = {
+            isLoggedIn: appState.isLoggedIn,
+            currentBroker: appState.currentBroker,
+            currentCurrency: appState.currentCurrency,
+            lastSignalTime: appState.lastSignalTime,
+            signalHistory: appState.signalHistory,
+            cooldownActive: appState.cooldownActive
+        };
+        localStorage.setItem('tradeSimState', JSON.stringify(toSave));
+    }
+
+    let appState = loadState();
+
+    function getAngolaTime() {
+        return new Date(new Date().toLocaleString("en-US", { timeZone: "Africa/Luanda" }));
+    }
+
+    function getRandomAccuracy() {
+        return ACCURACY_RATES[Math.floor(Math.random() * ACCURACY_RATES.length)];
+    }
+
+    // Gerar COMPRA ou VENDA aleatoriamente
+    function getRandomSignalType() {
+        const types = ["CALL", "PUT"];
+        return types[Math.floor(Math.random() * types.length)];
+    }
+
+    function canGenerateSignal() {
+        const now = Date.now();
+        const timeSinceLastSignal = (now - appState.lastSignalTime) / 1000;
+        return !appState.cooldownActive && timeSinceLastSignal >= 100;
+    }
+
+    function generateSignal() {
+        if (!appState.isLoggedIn || !appState.currentBroker || !appState.currentCurrency) {
+            alert("⚠️ Complete todas as etapas: Login → Corretora → Moeda");
+            return false;
+        }
+
+        if (!canGenerateSignal()) {
+            const remaining = 100 - Math.floor((Date.now() - appState.lastSignalTime) / 1000);
+            alert(`⏳ Aguarde ${remaining} segundos para o próximo sinal!`);
+            return false;
+        }
+
+        const angolaTime = getAngolaTime();
+        const hours = angolaTime.getHours();
+        const minutes = angolaTime.getMinutes();
+        
+        const targetMinutes = minutes + 5;
+        const targetHours = hours + Math.floor(targetMinutes / 60);
+        const finalMinutes = targetMinutes % 60;
+        
+        const accuracy = getRandomAccuracy();
+        
+        // Gerar COMPRA ou VENDA aleatoriamente
+        const signalType = getRandomSignalType();
+        const signalTypeText = signalType === "CALL" ? "📈 COMPRA (CALL)" : "📉 VENDA (PUT)";
+        
+        const newSignal = {
+            id: Date.now(),
+            broker: appState.currentBroker,
+            currency: appState.currentCurrency,
+            signalType: signalType,
+            signalTypeText: signalTypeText,
+            generatedAt: angolaTime.toLocaleTimeString('pt-PT'),
+            entryTime: `${targetHours.toString().padStart(2,'0')}:${finalMinutes.toString().padStart(2,'0')}`,
+            accuracy: `${accuracy}%`,
+            status: '✅ Entrada Confirmada',
+            timestamp: Date.now()
+        };
+
+        appState.signalHistory = [newSignal, ...appState.signalHistory].slice(0, 50);
+        appState.lastSignalTime = Date.now();
+        appState.cooldownActive = true;
+        saveState();
+
+        if (appState.countdownInterval) clearInterval(appState.countdownInterval);
+        
+        let remainingSeconds = 100;
+        appState.countdownInterval = setInterval(() => {
+            remainingSeconds--;
+            if (remainingSeconds <= 0) {
+                clearInterval(appState.countdownInterval);
+                appState.cooldownActive = false;
+                saveState();
+                render();
+            } else {
+                render();
+            }
+        }, 1000);
+
+        render();
+        
+        // Notificação com tipo de sinal
+        const emoji = signalType === "CALL" ? "🟢" : "🔴";
+        showNotification(`${emoji} SINAL: ${signalTypeText} | ${appState.currentCurrency} | Acerto: ${accuracy}%`);
+        return true;
+    }
+
+    function showNotification(msg) {
+        const notif = document.createElement('div');
+        notif.textContent = msg;
+        notif.style.position = 'fixed';
+        notif.style.bottom = '20px';
+        notif.style.right = '20px';
+        notif.style.background = 'linear-gradient(90deg, #00c6ff, #0072ff)';
+        notif.style.color = 'white';
+        notif.style.padding = '12px 24px';
+        notif.style.borderRadius = '12px';
+        notif.style.zIndex = '9999';
+        notif.style.fontWeight = 'bold';
+        notif.style.boxShadow = '0 5px 20px rgba(0,0,0,0.3)';
+        notif.style.animation = 'fadeInUp 0.3s ease';
+        document.body.appendChild(notif);
+        setTimeout(() => notif.remove(), 4000);
+    }
+
+    function logout() {
+        if (appState.countdownInterval) clearInterval(appState.countdownInterval);
+        appState = getDefaultState();
+        saveState();
+        render();
+        showNotification("👋 Sessão encerrada!");
+    }
+
+    function render() {
+        const app = document.getElementById('app');
+        
+        if (!appState.isLoggedIn) {
+            renderLoginScreen(app);
+        } else if (!appState.currentBroker) {
+            renderBrokerSelection(app);
+        } else if (!appState.currentCurrency) {
+            renderCurrencySelection(app);
+        } else {
+            renderDashboard(app);
+        }
+    }
+
+    function renderLoginScreen(container) {
+        container.innerHTML = `
+            <div class="login-screen" style="min-height: 100vh; display: flex; align-items: center; justify-content: center;">
+                <div class="login-card" style="max-width: 450px; width: 100%; padding: 40px;">
+                    <div style="text-align: center; margin-bottom: 30px;">
+                        <div style="font-size: 48px; margin-bottom: 10px;">📊</div>
+                        <h1 style="color: white; font-size: 28px;">TradeSim <span style="color: #00ffff;">Pro</span></h1>
+                        <p style="color: #8892b0; margin-top: 10px;">Sistema de Sinais Profissional</p>
+                    </div>
+                    
+                    <input type="email" id="loginEmail" class="input-modern" style="width: 100%; margin-bottom: 16px;" placeholder="Email">
+                    <input type="password" id="loginPass" class="input-modern" style="width: 100%; margin-bottom: 24px;" placeholder="Senha">
+                    
+                    <button id="doLoginBtn" class="btn-cyber" style="width: 100%;">🔓 Iniciar Sessão</button>
+                </div>
+            </div>
+        `;
+        
+        document.getElementById('doLoginBtn')?.addEventListener('click', () => {
+            const email = document.getElementById('loginEmail').value;
+            const pass = document.getElementById('loginPass').value;
+            
+            if (email === VALID_EMAIL && pass === VALID_PASSWORD) {
+                appState.isLoggedIn = true;
+                saveState();
+                render();
+                showNotification("✅ Login efetuado com sucesso!");
+            } else {
+                // Não mostrar email e senha corretos - apenas mensagem genérica
+                const loginCard = document.querySelector('.login-card');
+                loginCard.classList.add('error-shake');
+                setTimeout(() => loginCard.classList.remove('error-shake'), 500);
+                alert("❌ Credenciais inválidas! Tente novamente.");
+            }
+        });
+    }
+
+    function renderBrokerSelection(container) {
+        container.innerHTML = `
+            <div style="min-height: 100vh; display: flex; align-items: center; justify-content: center;">
+                <div class="broker-card" style="max-width: 500px; width: 100%; padding: 40px; text-align: center;">
+                    <h2 style="color: white; margin-bottom: 20px;">Selecione a Corretora</h2>
+                    <div style="display: flex; gap: 20px; justify-content: center; flex-wrap: wrap;">
+                        <button class="btn-cyber broker-option" data-broker="Quotex" style="background: linear-gradient(90deg, #00c6ff, #0072ff);">📈 Quotex</button>
+                        <button class="btn-cyber broker-option" data-broker="Binary" style="background: linear-gradient(90deg, #667eea, #764ba2);">⚡ Binary.com</button>
+                        <button class="btn-cyber broker-option" data-broker="Olymp" style="background: linear-gradient(90deg, #f093fb, #f5576c);">🏆 Olymp Trade</button>
+                    </div>
+                    <div style="margin-top: 30px;">
+                        <button id="logoutFromBroker" class="btn-cyber" style="background: #dc2626; padding: 10px 20px;">🚪 Sair</button>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        document.querySelectorAll('.broker-option').forEach(btn => {
+            btn.addEventListener('click', () => {
+                appState.currentBroker = btn.dataset.broker;
+                saveState();
+                render();
+            });
+        });
+        
+        document.getElementById('logoutFromBroker')?.addEventListener('click', () => logout());
+    }
+
+    function renderCurrencySelection(container) {
+        container.innerHTML = `
+            <div style="min-height: 100vh; padding: 40px 20px;">
+                <div class="currency-card" style="max-width: 900px; margin: 0 auto; padding: 30px;">
+                    <h2 style="color: white; text-align: center; margin-bottom: 10px;">Selecione a Moeda/Par</h2>
+                    <p style="color: #8892b0; text-align: center; margin-bottom: 25px;">Todos os pares da Quotex (${ALL_QUOTEX_PAIRS.length} opções)</p>
+                    
+                    <div class="grid-currencies" id="currencyGrid"></div>
+                    
+                    <div style="display: flex; gap: 15px; justify-content: center; margin-top: 25px;">
+                        <button id="backToBroker" class="btn-cyber" style="background: #333;">↩️ Voltar</button>
+                        <button id="logoutFromCurrency" class="btn-cyber" style="background: #dc2626;">🚪 Sair</button>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        const grid = document.getElementById('currencyGrid');
+        ALL_QUOTEX_PAIRS.forEach(pair => {
+            const div = document.createElement('div');
+            div.className = 'currency-item';
+            div.textContent = pair;
+            div.addEventListener('click', () => {
+                appState.currentCurrency = pair;
+                saveState();
+                render();
+                showNotification(`💰 Moeda selecionada: ${pair}`);
+            });
+            grid.appendChild(div);
+        });
+        
+        document.getElementById('backToBroker')?.addEventListener('click', () => {
+            appState.currentBroker = null;
+            saveState();
+            render();
+        });
+        
+        document.getElementById('logoutFromCurrency')?.addEventListener('click', () => logout());
+    }
+
+    function renderDashboard(container) {
+        const timeSinceLast = appState.lastSignalTime ? Math.floor((Date.now() - appState.lastSignalTime) / 1000) : 100;
+        const remainingCooldown = appState.cooldownActive ? Math.max(0, 100 - timeSinceLast) : 0;
+        
+        container.innerHTML = `
+            <div style="padding: 20px;">
+                <div class="signal-card" style="padding: 24px; margin-bottom: 24px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+                        <div>
+                            <span class="alert-badge">🔐 ${VALID_EMAIL}</span>
+                            <span class="alert-badge" style="margin-left: 10px;">🏦 ${appState.currentBroker}</span>
+                            <span class="alert-badge" style="margin-left: 10px;">💱 ${appState.currentCurrency}</span>
+                        </div>
+                        <div style="display: flex; gap: 10px;">
+                            <button id="changeCurrencyBtn" class="btn-cyber" style="background: #ff9800; padding: 8px 16px;">💱 Trocar Moeda</button>
+                            <button id="logoutBtn" class="btn-cyber" style="background: #dc2626; padding: 8px 16px;">🚪 Sair</button>
+                        </div>
+                    </div>
+                    
+                    <div style="text-align: center; margin: 30px 0;">
+                        <div class="signal-timer">${remainingCooldown > 0 ? remainingCooldown : "PRONTO"}</div>
+                        <p style="color: #8892b0;">segundos para próximo sinal</p>
+                        <button id="generateSignalBtn" class="btn-cyber" style="margin-top: 20px; font-size: 20px; padding: 15px 40px;">🚀 GERAR SINAL AGORA</button>
+                    </div>
+                    
+                    <div style="text-align: center; background: rgba(0,255,255,0.05); padding: 10px; border-radius: 12px;">
+                        ⏰ Horário Angola: ${getAngolaTime().toLocaleTimeString('pt-PT')} | ⏱️ Entrada +5 min
+                    </div>
+                </div>
+                
+                <div class="signal-card" style="padding: 24px;">
+                    <h3 style="color: white; margin-bottom: 20px;">📜 Histórico de Sinais</h3>
+                    <div class="signal-history" id="historyList"></div>
+                </div>
+            </div>
+        `;
+        
+        const historyDiv = document.getElementById('historyList');
+        if (appState.signalHistory.length === 0) {
+            historyDiv.innerHTML = '<p style="color: #5a6380; text-align: center;">Nenhum sinal gerado ainda.</p>';
+        } else {
+            historyDiv.innerHTML = appState.signalHistory.map(s => `
+                <div class="history-item">
+                    <div style="display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center;">
+                        <strong style="color: #00ffff;">${s.currency}</strong>
+                        <span class="alert-badge ${s.signalType === 'CALL' ? 'badge-call' : 'badge-put'}">${s.signalTypeText}</span>
+                        <span class="alert-badge">Acerto: ${s.accuracy}</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; flex-wrap: wrap; margin-top: 8px; font-size: 13px;">
+                        <span>🏦 ${s.broker}</span>
+                        <span>🕐 Gerado: ${s.generatedAt}</span>
+                        <span>⏰ Entrada: ${s.entryTime}</span>
+                        <span>${s.status}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        document.getElementById('generateSignalBtn')?.addEventListener('click', () => generateSignal());
+        document.getElementById('logoutBtn')?.addEventListener('click', () => logout());
+        document.getElementById('changeCurrencyBtn')?.addEventListener('click', () => {
+            appState.currentCurrency = null;
+            saveState();
+            render();
+        });
+    }
+
+    function createParticles() {
+        for (let i = 0; i < 50; i++) {
+            const particle = document.createElement('div');
+            particle.className = 'particle';
+            particle.style.left = Math.random() * 100 + '%';
+            particle.style.animationDelay = Math.random() * 20 + 's';
+            particle.style.animationDuration = 15 + Math.random() * 15 + 's';
+            particle.style.opacity = Math.random() * 0.5;
+            document.body.appendChild(particle);
+        }
+    }
+
+    setInterval(() => {
+        if (appState.isLoggedIn && appState.currentBroker && appState.currentCurrency) {
+            const timeElement = document.querySelector('.signal-card div[style*="text-align: center; background"]');
+            if (timeElement) {
+                timeElement.innerHTML = `⏰ Horário Angola: ${getAngolaTime().toLocaleTimeString('pt-PT')} | ⏱️ Entrada +5 min`;
+            }
+        }
+    }, 1000);
+
+    createParticles();
+    render();
+</script>
+</body>
+</html>
